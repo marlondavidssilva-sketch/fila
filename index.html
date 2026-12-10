@@ -32,6 +32,8 @@ textarea:focus{outline:2px solid var(--pri);outline-offset:1px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 button{background:var(--pri);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:600;font-size:15px;cursor:pointer}
 button:hover{background:var(--pri-d)}
+button.ghost{background:transparent;color:var(--pri);border:1px solid var(--pri);padding:6px 14px;font-size:14px}
+button.ghost:hover{background:var(--ac-bg)}
 small{color:var(--mut)}
 </style>
 </head>
@@ -50,6 +52,7 @@ small{color:var(--mut)}
 <section>
 <label class="lb" for="in">2. Copie o resumo do topo do painel e cole aqui</label>
 <textarea id="in" placeholder="Fila de Atendimento&#10;2Na Fila&#10;2Em Atendimento&#10;24Quarentena&#10;4Total"></textarea>
+<div class="row"><button type="button" class="ghost" id="clr">Limpar</button></div>
 </section>
 <section>
 <label class="lb" for="out">3. Mensagem pronta</label>
@@ -65,7 +68,8 @@ var OPTS=[
   {k:"atend",n:"Em atendimento",d:false},
   {k:"quar",n:"Em quarentena",d:true},
   {k:"total",n:"Total",d:true},
-  {k:"alerta",n:"Alerta de fluxo",d:true}
+  {k:"alerta",n:"Alerta de fluxo",d:true},
+  {k:"zerada",n:"Aviso de fila zerada",d:true}
 ];
 var state={};
 OPTS.forEach(function(o){state[o.k]=o.d});
@@ -96,9 +100,11 @@ function build(){
     var n=parseInt(fila,10),lb=n>100?"🚨 *FLUXO CRÍTICO*":n>50?"🔴 *FLUXO INTENSO*":"";
     if(lb)L.push("",lb);
   }
+  if(state.zerada&&fila!==null&&parseInt(fila,10)===0)L.push("","🎉 *FILA ZERADA!* Obrigado a todos pelo empenho.");
   out.value=L.join("\n").replace(/\n+$/,"");
 }
 $("in").addEventListener("input",build);
+$("clr").addEventListener("click",function(){$("in").value="";build();$("in").focus()});
 $("cp").addEventListener("click",function(){
   var o=$("out");o.select();
   function done(ok){$("st").textContent=ok?"Copiado!":"Selecione o texto e use Ctrl+C.";setTimeout(function(){$("st").textContent=""},2500)}
