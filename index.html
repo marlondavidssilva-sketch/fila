@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de aviso de fila HCSP</title>
+<style>
+:root{
+  --bg:#f2f6fa;--card:#ffffff;--tx:#14263a;--mut:#5b6b7d;--bd:#d5e0ea;
+  --pri:#1a7fc1;--pri-d:#12649c;--ac:#7fb83a;--ac-bg:#eef6e2;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0d1b2a;--card:#13263a;--tx:#e6eef6;--mut:#93a7bb;--bd:#25405a;--pri:#2b9ae0;--pri-d:#1a7fc1;--ac:#8fcb4a;--ac-bg:#1b3328}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:linear-gradient(135deg,#12649c,#1a7fc1);color:#fff;border-bottom:4px solid var(--ac)}
+.hd{max-width:720px;margin:0 auto;padding:18px 20px}
+header h1{margin:0;font-size:21px;font-weight:700}
+header p{margin:2px 0 0;font-size:14px;opacity:.92}
+header b{color:#c7ec96}
+main{max-width:720px;margin:0 auto;padding:20px;display:grid;gap:16px}
+section{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.lb{font-weight:600;font-size:13px;color:var(--pri)}
+textarea{width:100%;resize:vertical;border:1px solid var(--bd);border-radius:8px;padding:10px;background:var(--bg);color:var(--tx);font:14px/1.5 ui-monospace,Menlo,Consolas,monospace}
+textarea:focus{outline:2px solid var(--pri);outline-offset:1px}
+#in{min-height:110px}#out{min-height:150px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:999px;padding:6px 12px;cursor:pointer;background:var(--bg);user-select:none}
+.chip:has(input:checked){border-color:var(--ac);background:var(--ac-bg)}
+.chip input{accent-color:var(--ac);width:16px;height:16px;margin:0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button{background:var(--pri);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:600;font-size:15px;cursor:pointer}
+button:hover{background:var(--pri-d)}
+small{color:var(--mut)}
+</style>
+</head>
+<body>
+<header>
+<div class="hd">
+<h1>Gerador de aviso de fila HCSP</h1>
+<p>Portal Telemedicina · <b>Marlon</b> – Suporte madrugada</p>
+</div>
+</header>
+<main>
+<section>
+<span class="lb">1. O que aparece na mensagem</span>
+<div class="chips" id="chips"></div>
+</section>
+<section>
+<label class="lb" for="in">2. Copie o resumo do topo do painel e cole aqui</label>
+<textarea id="in" placeholder="Fila de Atendimento&#10;2Na Fila&#10;2Em Atendimento&#10;24Quarentena&#10;4Total"></textarea>
+</section>
+<section>
+<label class="lb" for="out">3. Mensagem pronta</label>
+<textarea id="out" readonly></textarea>
+<div class="row"><button id="cp">Copiar mensagem</button><small id="st"></small></div>
+</section>
+</main>
+<script>
+var $=function(i){return document.getElementById(i)};
+var OPTS=[
+  {k:"hora",n:"Hora",d:true},
+  {k:"fila",n:"Na fila",d:true},
+  {k:"atend",n:"Em atendimento",d:false},
+  {k:"quar",n:"Em quarentena",d:true},
+  {k:"total",n:"Total",d:true},
+  {k:"alerta",n:"Alerta de fluxo",d:true}
+];
+var state={};
+OPTS.forEach(function(o){state[o.k]=o.d});
+try{var s=JSON.parse(localStorage.getItem("fila-opts")||"null");if(s)OPTS.forEach(function(o){if(typeof s[o.k]==="boolean")state[o.k]=s[o.k]})}catch(e){}
+function save(){try{localStorage.setItem("fila-opts",JSON.stringify(state))}catch(e){}}
+OPTS.forEach(function(o){
+  var l=document.createElement("label");l.className="chip";
+  var c=document.createElement("input");c.type="checkbox";c.checked=state[o.k];
+  c.addEventListener("change",function(){state[o.k]=c.checked;save();build()});
+  l.appendChild(c);l.appendChild(document.createTextNode(o.n));
+  $("chips").appendChild(l);
+});
+function get(t,re){var m=t.match(re);return m?m[1]:null}
+function build(){
+  var t=$("in").value,out=$("out");
+  var fila=get(t,/(\d+)\s*Na\s*Fila/i),
+      at=get(t,/(\d+)\s*Em\s*Atendimento/i),
+      qr=get(t,/(\d+)\s*Quarentena/i),
+      tot=get(t,/(\d+)\s*Total/i);
+  if(fila===null&&at===null&&qr===null&&tot===null){out.value="";return;}
+  var d=new Date(),hh=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
+  var L=["📌 *Fila de atendimento*"+(state.hora?" – "+hh:""),""];
+  if(state.fila&&fila!==null)L.push("• Na fila: "+fila);
+  if(state.atend&&at!==null)L.push("• Em atendimento: "+at);
+  if(state.quar&&qr!==null)L.push("• Em quarentena: "+qr);
+  if(state.total&&tot!==null)L.push("• Total: "+tot);
+  if(state.alerta&&fila!==null){
+    var n=parseInt(fila,10),lb=n>100?"🚨 *FLUXO CRÍTICO*":n>50?"🔴 *FLUXO INTENSO*":"";
+    if(lb)L.push("",lb);
+  }
+  out.value=L.join("\n").replace(/\n+$/,"");
+}
+$("in").addEventListener("input",build);
+$("cp").addEventListener("click",function(){
+  var o=$("out");o.select();
+  function done(ok){$("st").textContent=ok?"Copiado!":"Selecione o texto e use Ctrl+C.";setTimeout(function(){$("st").textContent=""},2500)}
+  if(navigator.clipboard&&o.value){navigator.clipboard.writeText(o.value).then(function(){done(true)},function(){var ok=false;try{ok=document.execCommand("copy")}catch(e){}done(ok)})}
+  else{var ok=false;try{ok=document.execCommand("copy")}catch(e){}done(ok)}
+});
+</script>
+</body>
+</html>
